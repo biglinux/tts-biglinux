@@ -794,7 +794,7 @@ label.set_text(_("Ready to speak"))  # → "Pronto para falar" in pt-BR
 ```
 
 > [!IMPORTANT]
-> Every user-visible string must be a **literal inside `_()`**. The pipeline extracts strings with plain `xgettext`, which does not see `N_()` or strings inside f-strings, so such a string would be dropped from every catalog on the next run. A test enforces this.
+> Every user-visible string must be a **literal inside `_()`**. Strings are extracted with plain `xgettext`, which does not see `N_()` or strings inside f-strings, so such a string would be dropped from every catalog on the next run. A test enforces this.
 
 **Available languages (30):**
 
@@ -813,8 +813,8 @@ label.set_text(_("Ready to speak"))  # → "Pronto para falar" in pt-BR
 
 **Workflow:**
 
-- `locale/tts-biglinux.pot` is the template. The *Translate and Build Package* workflow translates new strings for the catalogs. Brazilian Portuguese is not translated by the pipeline and is maintained by hand.
-- `python3 scripts/sync_translations.py` regenerates the template exactly as the pipeline does and brings every catalog in line, keeping existing translations. `--merge pt-BR=file.json` adds new translations from a `{"English": "translation"}` file.
+- `locale/tts-biglinux.pot` is the template. Catalogs are translated by hand; nothing translates them on push.
+- `python3 scripts/sync_translations.py` regenerates the template with plain `xgettext` and brings every catalog in line, keeping existing translations. `--merge pt-BR=file.json` adds new translations from a `{"English": "translation"}` file.
 - `python3 scripts/sync_translations.py --check` changes nothing. It fails if a catalog cannot be read or a translation uses a `{placeholder}` its source does not have.
 
 **Adding a language:** copy `locale/tts-biglinux.pot` to `locale/<code>.po` and set `Language:` in the header. Translate the `msgstr` entries, keeping `{placeholders}`, line breaks and markup unchanged. Then run `--check`. No compilation step is needed.
@@ -878,7 +878,7 @@ The suite has 355 Python tests and 4 Rust tests at 4.1.0-5. `tests/conftest.py` 
   - **python:** ruff, compileall, translation check, pytest.
   - **rust:** `cargo fmt`, clippy with `-D warnings`, `cargo test`.
   - **pkgbuild:** `namcap` and `makepkg --printsrcinfo`.
-- **`.github/workflows/translate-and-build-package.yml`** runs only in the `biglinux` organization. It updates the translations, discards them if they fail `--check`, commits them, and asks the BigLinux build service for a package.
+- **`.github/workflows/build-package.yml`** runs only in the `biglinux` organization and asks the BigLinux build service for a package.
 
 ---
 
@@ -919,13 +919,13 @@ The epoch is permanent and must never be removed. `tests/test_release.py` checks
 tts-biglinux/
 ├── .github/workflows/
 │   ├── ci.yml                         # Checks: Python, Rust, PKGBUILD
-│   └── translate-and-build-package.yml
+│   └── build-package.yml              # Asks the build service for a package
 ├── locale/                            # 30 .po catalogs + tts-biglinux.pot
 ├── pkgbuild/PKGBUILD                  # Arch/Manjaro/BigLinux package
 ├── screenshots/                       # Images used in this README
 ├── scripts/
 │   ├── benchmark_tts.py               # Native engine timings (JSON)
-│   └── sync_translations.py           # Template + catalogs, like the pipeline
+│   └── sync_translations.py           # Template + catalogs
 ├── tests/                             # pytest suite (+ fake_engines.py, conftest.py)
 ├── tts-engine/                        # Native Rust engine (PyO3)
 ├── usr/
