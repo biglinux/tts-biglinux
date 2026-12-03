@@ -31,6 +31,7 @@ from services.kokoro_voice_service import (
     koko_workdir,
     remove_voice as kokoro_remove_voice,
 )
+from services.voice_manager import guess_gender
 from utils.i18n import _, language_with_region
 
 logger = logging.getLogger(__name__)
@@ -309,7 +310,7 @@ def _query_all_voice_packages() -> dict[str, list[dict[str, str]]]:
         pkg["display_name"] = voice_name.replace("-", " ").title()
         pkg["language"] = language
         pkg["engine"] = "RHVoice"
-        pkg["gender"] = _guess_gender(voice_name)
+        pkg["gender"] = guess_gender(voice_name)
 
     if rhvoice_pkgs:
         result["RHVoice"] = rhvoice_pkgs
@@ -362,21 +363,6 @@ def _query_all_voice_packages() -> dict[str, list[dict[str, str]]]:
         result["Kokoro"] = kokoro_voices
 
     return result
-
-
-def _guess_gender(name: str) -> str:
-    """Best-effort gender guess from voice name."""
-    female = {
-        "leticia", "natalia", "anna", "elena", "irina", "lyubov",
-        "marianna", "hana", "suze", "magda", "clb", "slt", "spomenka",
-        "natia", "arina", "tatiana", "victoria", "alicja", "karmela",
-        "dragana", "nazgul", "dilnavoz", "sevinch", "jasietka",
-    }
-    name_lower = name.lower().replace("-", "")
-    for f in female:
-        if f in name_lower:
-            return "female"
-    return "male"
 
 
 def _reap(proc: subprocess.Popen) -> None:

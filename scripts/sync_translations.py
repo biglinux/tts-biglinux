@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """Regenerate locale/tts-biglinux.pot and bring every locale/*.po in line.
 
-Strings are extracted exactly like BigLinux's translation pipeline does
-(plain ``xgettext`` with the default Python keywords), so what this script
-sees is what the pipeline translates. Existing translations are kept,
-strings the code no longer uses are dropped and new ones get an empty msgstr.
+Strings are extracted with plain ``xgettext`` and the default Python
+keywords. Existing translations are kept, strings the code no longer uses are
+dropped and new ones get an empty msgstr.
 
-The pipeline does not translate pt-BR: keep it complete by hand. New
-translations can be merged from JSON files ({"English": "translation"}):
+Catalogs are translated by hand. New translations can be merged from JSON
+files ({"English": "translation"}):
 
     python3 scripts/sync_translations.py [--merge pt-BR=new.json ...]
 
 ``--check`` changes nothing: it fails if a catalog cannot be read or a
 translation uses a {placeholder} its source does not have (that would raise
-KeyError at runtime). The translation workflow runs it before committing.
+KeyError at runtime). CI runs it on every pull request.
 """
 
 from __future__ import annotations

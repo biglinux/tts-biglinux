@@ -246,7 +246,7 @@ def _discover_rhvoice_voices() -> list[VoiceInfo]:
                     ssip_name = display_name
                     raw_lang = info_data.get("language", "").lower()
                     lang = lang_name_map.get(raw_lang, raw_lang[:2] if raw_lang else "en")
-                    gender = info_data.get("gender", _guess_gender(dirname))
+                    gender = info_data.get("gender", guess_gender(dirname))
                 except Exception as e:
                     logger.debug("Error parsing %s: %s", info_file, e)
 
@@ -258,7 +258,7 @@ def _discover_rhvoice_voices() -> list[VoiceInfo]:
                 else:
                     ssip_name = dirname
                     lang = "en"
-                    gender = _guess_gender(dirname)
+                    gender = guess_gender(dirname)
                     display_name = dirname.replace("-", " ").replace("_", " ").title()
 
             voices.append(
@@ -316,7 +316,7 @@ def _discover_rhvoice_from_pacman() -> list[VoiceInfo]:
                 voice_id, lang, gender, display = meta
             else:
                 lang = "en"
-                gender = _guess_gender(voice_name)
+                gender = guess_gender(voice_name)
                 display = voice_name.replace("-", " ").title()
                 voice_id = voice_name.title().replace(" ", "-")
             voices.append(
@@ -619,7 +619,7 @@ def _discover_piper_voices() -> list[VoiceInfo]:
                     language_name=language_name(lang_short),
                     backend=TTSBackend.PIPER.value,
                     quality="neural",
-                    gender=_guess_gender(speaker),
+                    gender=guess_gender(speaker),
                     description=f"Piper Neural TTS — {lang_code} {quality_label}",
                 )
             )
@@ -659,9 +659,9 @@ def _find_piper_binary() -> str | None:
     return None
 
 
-def _guess_gender(name: str) -> str:
-    """Best-effort gender guess from voice name."""
-    name_lower = name.lower()
+def guess_gender(name: str) -> str:
+    """Best-effort gender guess from a voice name; empty when unknown."""
+    name_lower = name.lower().replace("-", "")
     female_names = {
         "letícia",
         "leticia",
@@ -678,6 +678,17 @@ def _guess_gender(name: str) -> str:
         "slt",
         "spomenka",
         "natia",
+        "arina",
+        "tatiana",
+        "victoria",
+        "alicja",
+        "karmela",
+        "dragana",
+        "nazgul",
+        "dilnavoz",
+        "sevinch",
+        "jasietka",
+        "umka",
     }
     male_names = {
         "antonio",
@@ -693,6 +704,20 @@ def _guess_gender(name: str) -> str:
         "kiko",
         "azamat",
         "talgat",
+        "cezary",
+        "islom",
+        "ksp",
+        "mateo",
+        "michal",
+        "mikhail",
+        "ondro",
+        "pavel",
+        "radek",
+        "seva",
+        "timofey",
+        "vitaliy",
+        "vsevolod",
+        "yuriy",
     }
 
     for fn in female_names:

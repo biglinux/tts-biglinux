@@ -12,6 +12,7 @@ import subprocess
 import time
 from pathlib import Path
 
+from utils.atomic_file import write_text_atomically
 from utils.i18n import _
 
 logger = logging.getLogger(__name__)
@@ -341,13 +342,13 @@ Name=BigLinux TTS
 GenericName={generic_name}
 """
         desktop_dst.parent.mkdir(parents=True, exist_ok=True)
-        desktop_dst.write_text(content, encoding="utf-8")
+        write_text_atomically(desktop_dst, content)
         # kglobalacceld looks in its own data dir before applications/, so a
         # copy there (made by System Settings) would keep an old Exec/default.
         kde_copy = DesktopIntegrationService._kde_launcher_dir() / desktop_dst.name
         if kde_copy.is_file():
             try:
-                kde_copy.write_text(content, encoding="utf-8")
+                write_text_atomically(kde_copy, content)
             except OSError as e:
                 logger.warning("Could not update %s: %s", kde_copy, e)
         return desktop_dst
