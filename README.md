@@ -878,7 +878,6 @@ The suite has 355 Python tests and 4 Rust tests at 4.1.0-5. `tests/conftest.py` 
   - **python:** ruff, compileall, translation check, pytest.
   - **rust:** `cargo fmt`, clippy with `-D warnings`, `cargo test`.
   - **pkgbuild:** `namcap` and `makepkg --printsrcinfo`.
-- **`.github/workflows/build-package.yml`** runs only in the `biglinux` organization and asks the BigLinux build service for a package.
 
 ---
 
@@ -918,8 +917,7 @@ The epoch is permanent and must never be removed. `tests/test_release.py` checks
 ```text
 tts-biglinux/
 ├── .github/workflows/
-│   ├── ci.yml                         # Checks: Python, Rust, PKGBUILD
-│   └── build-package.yml              # Asks the build service for a package
+│   └── ci.yml                         # Checks: Python, Rust, PKGBUILD
 ├── locale/                            # 30 .po catalogs + tts-biglinux.pot
 ├── pkgbuild/PKGBUILD                  # Arch/Manjaro/BigLinux package
 ├── screenshots/                       # Images used in this README
