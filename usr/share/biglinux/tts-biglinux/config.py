@@ -13,6 +13,8 @@ from dataclasses import asdict, dataclass, field
 from enum import Enum
 from pathlib import Path
 
+from utils.atomic_file import write_text_atomically
+
 logger = logging.getLogger(__name__)
 
 # ── Application Identity ──────────────────────────────────────────────
@@ -232,9 +234,7 @@ def save_settings(settings: AppSettings) -> None:
         logger.warning("Settings not saved: %s could not be read at start", SETTINGS_FILE)
         return
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = SETTINGS_FILE.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(asdict(settings), indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, SETTINGS_FILE)
+    write_text_atomically(SETTINGS_FILE, json.dumps(asdict(settings), indent=2, ensure_ascii=False))
     logger.debug("Settings saved to %s", SETTINGS_FILE)
 
 

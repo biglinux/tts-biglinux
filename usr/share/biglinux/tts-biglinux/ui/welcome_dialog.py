@@ -31,6 +31,16 @@ class WelcomeDialog(Adw.Dialog):
         self._settings_service = settings_service
         self._show_switch: Gtk.Switch | None = None
         self.connect("closed", self._on_closed)
+        # While an AdwDialog is open the window's shortcuts do not fire, and
+        # Quit is how this app ends at all: its window only hides to the tray.
+        shortcuts = Gtk.ShortcutController()
+        shortcuts.add_shortcut(
+            Gtk.Shortcut.new(
+                Gtk.ShortcutTrigger.parse_string("<Control>q"),
+                Gtk.CallbackAction.new(self._on_quit),
+            )
+        )
+        self.add_controller(shortcuts)
         self._build_ui()
 
     @staticmethod
@@ -239,6 +249,12 @@ class WelcomeDialog(Adw.Dialog):
         settings = self._settings_service.get()
         settings.show_welcome = self._show_switch.get_active()
         self._settings_service.save(settings)
+
+    def _on_quit(self, _widget: Gtk.Widget, _args: GLib.Variant | None) -> bool:
+        # Quit ends the app without closing the dialog first.
+        self._save_preferences()
+        self._application.activate_action("quit", None)
+        return True
 
     def _on_close(self, _button: Gtk.Button) -> None:
         self._save_preferences()

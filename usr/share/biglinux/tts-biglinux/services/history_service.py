@@ -29,6 +29,8 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
+from utils.atomic_file import write_text_atomically
+
 logger = logging.getLogger(__name__)
 
 # Timestamp of an entry = its file base name. Microsecond resolution (%f):
@@ -286,12 +288,6 @@ def _remove(path: Path) -> None:
         logger.warning("Could not remove %s: %s", path, e)
 
 
-def _write_atomic(path: Path, text: str) -> None:
-    tmp = path.with_name(f".{path.name}.tmp")
-    tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
-
-
 # ── Saving ────────────────────────────────────────────────────────────
 
 def save_reading(
@@ -337,7 +333,7 @@ def save_reading(
             audio_file = f"{base}.wav"
             os.replace(recording.path, history_dir / audio_file)
         if save_text:
-            _write_atomic(history_dir / f"{base}.txt", text)
+            write_text_atomically(history_dir / f"{base}.txt", text)
         entry_id = history_db.insert_entry(
             ts=ts,
             backend=backend,
