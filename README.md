@@ -8,7 +8,7 @@
 Text-to-speech for the Linux desktop, with local voices, a global shortcut and real playback controls.
 
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue" alt="License: GPL-3.0-or-later"></a>
-<img src="https://img.shields.io/badge/version-4.1.0-brightgreen" alt="Version 4.1.0">
+<img src="https://img.shields.io/badge/version-4.2.0-brightgreen" alt="Version 4.2.0">
 <img src="https://img.shields.io/badge/platform-Arch%20%7C%20Manjaro%20%7C%20BigLinux-1793d1" alt="Platform: Arch, Manjaro, BigLinux">
 <img src="https://img.shields.io/badge/GTK4-libadwaita%201.5%2B-4a86cf" alt="GTK4 and libadwaita 1.5+">
 <img src="https://img.shields.io/badge/Rust-1.85%2B-dea584" alt="Rust 1.85+">
@@ -199,7 +199,7 @@ Removing the package leaves your personal data in your home folder: settings, hi
 
 ### Dependencies
 
-Every required package comes from the official Arch/Manjaro repositories. This list matches `pkgbuild/PKGBUILD` (`epoch=1`, `pkgver=4.1.0`, `pkgrel=5`).
+Every required package comes from the official Arch/Manjaro repositories. This list matches `pkgbuild/PKGBUILD` (`epoch=1`, `pkgver=4.2.0`, `pkgrel=1`).
 
 <details open>
 <summary><b>Required (<code>depends</code>)</b></summary>
@@ -898,8 +898,8 @@ cd pkgbuild && makepkg -si
 
 ```text
 epoch=1          # releases before 4.1.0 used date versions (26.10.08-1606 > 4.1.0 for vercmp)
-pkgver=4.1.0     # = APP_VERSION in config.py = version in tts-engine/Cargo.toml
-pkgrel=5
+pkgver=4.2.0     # = APP_VERSION in config.py = version in tts-engine/Cargo.toml
+pkgrel=1
 ```
 
 The epoch is permanent and must never be removed. `tests/test_release.py` checks the epoch and the shared version in CI.
@@ -972,6 +972,7 @@ tts-biglinux/
 | Oct 2026 | **4.1** | **Release**: history for every engine, long texts streamed by espeak-ng too, text rules follow the voice's language, complete translations in 30 languages, official-repository dependencies only, `epoch=1` versioning, CI |
 | Oct 2026 | 4.1.0-4 | A `pip install --user` module can no longer break startup (regular packages, `python3 -s`) |
 | Nov 2026 | 4.1.0-5 | <kbd>Alt</kbd>+<kbd>V</kbd> works right after login (stale KDE launchers removed), unreadable settings never overwritten, bounded espeak-ng fallback, atomic audio export, dependencies match what the app runs |
+| Dec 2026 | 4.2.0 | <kbd>Ctrl</kbd>+<kbd>Q</kbd> quits from the welcome dialog and keeps the choice made there; the voice manager no longer labels voices of unknown gender as male; the shortcut launcher is written atomically |
 
 ---
 
