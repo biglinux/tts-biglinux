@@ -21,21 +21,27 @@ Adw.init()
 wd = importlib.import_module("ui.welcome_dialog")
 
 
-def test_the_welcome_dialog_quits_on_ctrl_q():
+def test_ctrl_q_saves_the_choice_and_quits():
     current = SimpleNamespace(show_welcome=True, shortcut=SimpleNamespace(keybinding="<Alt>v"))
-    settings = SimpleNamespace(get=lambda: current, save=lambda _settings: None)
-    dialog = wd.WelcomeDialog(application=None, settings_service=settings)
+    saved = []
+    settings = SimpleNamespace(get=lambda: current, save=lambda value: saved.append(value.show_welcome))
+    activated = []
+    application = SimpleNamespace(activate_action=lambda name, _param: activated.append(name))
+    dialog = wd.WelcomeDialog(application=application, settings_service=settings)
+    dialog._show_switch.set_active(False)
 
-    triggers = []
+    shortcuts = []
     controllers = dialog.observe_controllers()
     for index in range(controllers.get_n_items()):
         controller = controllers.get_item(index)
-        if not isinstance(controller, Gtk.ShortcutController):
-            continue
-        for position in range(controller.get_n_items()):
-            shortcut = controller.get_item(position)
-            action = shortcut.get_action()
-            if isinstance(action, Gtk.NamedAction):
-                triggers.append((shortcut.get_trigger().to_string(), action.get_action_name()))
+        if isinstance(controller, Gtk.ShortcutController):
+            for position in range(controller.get_n_items()):
+                shortcut = controller.get_item(position)
+                if shortcut.get_trigger().to_string() == "<Control>q":
+                    shortcuts.append(shortcut)
+    assert len(shortcuts) == 1
 
-    assert ("<Control>q", "app.quit") in triggers
+    shortcuts[0].get_action().activate(Gtk.ShortcutActionFlags.EXCLUSIVE, dialog, None)
+
+    assert saved == [False]
+    assert activated == ["quit"]
