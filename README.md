@@ -814,7 +814,7 @@ label.set_text(_("Ready to speak"))  # → "Pronto para falar" in pt-BR
 **Workflow:**
 
 - `locale/tts-biglinux.pot` is the template. Catalogs are translated by hand; nothing translates them on push.
-- `python3 scripts/sync_translations.py` regenerates the template with plain `xgettext` and brings every catalog in line, keeping existing translations. `--merge pt-BR=file.json` adds new translations from a `{"English": "translation"}` file. Every new string needs both Portuguese catalogs by hand, `--merge pt=…` and `--merge pt-BR=…`: the tests require them complete.
+- `python3 scripts/sync_translations.py` regenerates the template with plain `xgettext` from the files git tracks (`git add` a new module first) and brings every catalog in line, keeping existing translations. `--merge pt-BR=file.json` adds new translations from a `{"English": "translation"}` file. Every new string needs both Portuguese catalogs by hand, `--merge pt=…` and `--merge pt-BR=…`: the tests require them complete.
 - `python3 scripts/sync_translations.py --check` changes nothing. It fails if a catalog cannot be read or a translation uses a `{placeholder}` its source does not have.
 
 **Adding a language:** copy `locale/tts-biglinux.pot` to `locale/<code>.po` and set `Language:` in the header. Translate the `msgstr` entries, keeping `{placeholders}`, line breaks and markup unchanged. Then run `--check`. No compilation step is needed.
