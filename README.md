@@ -906,9 +906,9 @@ The epoch is permanent and must never be removed. `tests/test_release.py` checks
 
 **Releasing a version:**
 
-1. Set the new version in `config.py`, `tts-engine/Cargo.toml` (and `Cargo.lock`), `pkgbuild/PKGBUILD` and the version badge in this README.
+1. Set the new version in `config.py`, `tts-engine/Cargo.toml` (and `Cargo.lock`), `pkgbuild/PKGBUILD` and each place this README quotes it: the badge, the dependency note, the block above and a Project history row.
 2. Reset `pkgrel=1`. To rebuild the same version, bump only `pkgrel`.
-3. Merge and tag `vX.Y.Z`.
+3. Merge into `main`, which the package builds from.
 
 ---
 
