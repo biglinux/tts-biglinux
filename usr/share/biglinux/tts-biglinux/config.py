@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 APP_ID = "br.com.biglinux.tts"
 APP_NAME = "BigLinux TTS"
-APP_VERSION = "4.1.0"
+APP_VERSION = "4.2.0"
 
 # Settings schema version, stored in settings.json: bump it (and migrate in
 # _deserialize_settings) when the meaning of a stored value changes.
