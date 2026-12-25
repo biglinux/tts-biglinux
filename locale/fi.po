@@ -1015,6 +1015,10 @@ msgstr "Asennus kesti liian kauan ja pysäytettiin."
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "Pakettia {packages} ei voitu kääntää AUR:sta. Katso lisätiedot."
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac ei saanut kohteen {packages} asennusta valmiiksi. Voit yrittää uudelleen."
+
 msgid "This key combination is not valid."
 msgstr "Tämä näppäinyhdistelmä ei kelpaa."
 

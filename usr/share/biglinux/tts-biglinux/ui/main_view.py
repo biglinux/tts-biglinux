@@ -21,7 +21,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from config import (
     PITCH_MAX,
@@ -1479,27 +1479,36 @@ class MainView(Adw.NavigationPage):
         dialog.set_default_response("install")
         dialog.set_close_response("cancel")
 
-        def _install():
+        def _install(activation_token: str):
             from services import package_installer
 
             result = package_installer.install(repo) if repo else package_installer.InstallResult(True)
             if result.ok and aur:
-                result = package_installer.install_aur(aur)
+                result = package_installer.install_aur(aur, activation_token=activation_token)
             return result
 
         def _on_response(_d, response: str) -> None:
             if response != "install":
                 self._revert_to_rhvoice()
                 return
+            token = self._pamac_activation_token() if aur else ""
             self._run_install_with_progress(
                 title=_("Installing Piper TTS"),
                 status_text=_("Downloading and installing packages…"),
-                worker=_install,
+                worker=lambda: _install(token),
                 on_done=self._on_piper_installed,
             )
 
         dialog.connect("response", _on_response)
         dialog.present(self._root_window())
+
+    def _pamac_activation_token(self) -> str:
+        """The click's token, which lets Pamac's window open in front of this one."""
+        app_info = Gio.AppInfo.create_from_commandline(
+            "pamac-installer", None, Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION
+        )
+        context = self.get_display().get_app_launch_context()
+        return context.get_startup_notify_id(app_info, []) or ""
 
     def _ask_install_kokoro(self) -> None:
         """Offer to install Kokoro if its package exists; say so if it does not."""

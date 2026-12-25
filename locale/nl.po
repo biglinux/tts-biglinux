@@ -1017,6 +1017,10 @@ msgstr "De installatie duurde te lang en is gestopt."
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "{packages} kon niet vanuit de AUR worden gebouwd. Zie de details."
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac heeft de installatie van {packages} niet voltooid. U kunt het opnieuw proberen."
+
 msgid "This key combination is not valid."
 msgstr "Deze toetscombinatie is ongeldig."
 

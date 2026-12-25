@@ -61,7 +61,7 @@ optdepends=(
     'piper-voices-pt-br: Brazilian Portuguese Piper voices, preinstalled (BigLinux repository; piper-voices-pt-BR in testing)'
     'piper-tts-bin: Piper command-line fallback (BigLinux repository; the native engine needs only voices)'
     'rhvoice-brazilian-portuguese-complementary-dict-biglinux: extra pronunciation dictionary for RHVoice (BigLinux repository)'
-    'paru: build Piper packages from the AUR when they are not in your repositories (or yay, or pamac with AUR enabled)'
+    'paru: build Piper packages from the AUR when they are not in your repositories (or yay, or pamac-gtk with AUR enabled)'
 )
 # TTS_BIGLINUX_SOURCE builds another repository or branch, e.g. a checkout
 # not published yet:  TTS_BIGLINUX_SOURCE="file://$PWD/..#branch=my-branch" makepkg -si

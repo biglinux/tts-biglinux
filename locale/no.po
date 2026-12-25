@@ -1015,6 +1015,10 @@ msgstr "Installasjonen tok for lang tid og ble stoppet."
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "{packages} kunne ikke bygges fra AUR. Se detaljene."
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac fullførte ikke installasjonen av {packages}. Du kan prøve igjen."
+
 msgid "This key combination is not valid."
 msgstr "Denne tastekombinasjonen er ikke gyldig."
 

@@ -149,6 +149,20 @@ def test_saved_voice_in_first_position_is_kept(view):
     assert v._settings.speech.voice_id == "kokoro:af_heart"
 
 
+def test_install_hands_aur_packages_over(view, monkeypatch):
+    v, _svc = view
+    pi = importlib.import_module("services.package_installer")
+    dialogs, handed_over = [], []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, _parent: dialogs.append(dialog))
+    monkeypatch.setattr(v, "_run_install_with_progress", lambda worker, **_texts: worker())
+    monkeypatch.setattr(pi, "install_aur", lambda packages, **options: handed_over.append((packages, options)))
+    v._show_piper_install_dialog([pi.Resolution("piper-voices-pt-BR", "piper-voices-pt-br", "aur")])
+    dialogs[0].emit("response", "install")
+    [(packages, options)] = handed_over
+    assert packages == ["piper-voices-pt-br"]
+    assert isinstance(options["activation_token"], str)  # taken on the GTK thread, before the worker
+
+
 def _children(widget):
     child = widget.get_first_child()
     while child is not None:

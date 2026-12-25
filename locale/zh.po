@@ -1015,6 +1015,10 @@ msgstr "安装耗时过长，已被停止。"
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "无法从 AUR 构建 {packages}。请查看详细信息。"
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac 未能完成 {packages} 的安装。您可以重试。"
+
 msgid "This key combination is not valid."
 msgstr "此组合键无效。"
 
