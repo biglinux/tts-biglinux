@@ -196,6 +196,29 @@ def test_piper_used_with_own_voice(view, monkeypatch, system, installed, missing
     assert failures == ([] if engine == "piper" else ["left out"])
 
 
+@pytest.mark.parametrize("installed", [True, False])
+def test_engine_chosen_during_install_kept(view, monkeypatch, installed):
+    v, _svc = view
+    pi = importlib.import_module("services.package_installer")
+    catalog = vm.VoiceCatalog(
+        voices=[
+            vm.VoiceInfo(voice_id=f"{backend}:pt-BR", name=backend, language="pt-BR", language_name="Português", backend=backend)
+            for backend in ("espeak-ng", "piper")
+        ],
+        backends_available=["espeak-ng", "piper"],
+    )
+    monkeypatch.setattr(mv, "discover_voices", lambda: catalog)
+    monkeypatch.setattr(mv, "run_in_thread", lambda target, on_done: on_done(target()))
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda _dialog, _parent: None)
+    v._on_voices_discovered(catalog)
+    v._backend_combo.set_selected(1)
+
+    v._on_piper_installed(pi.InstallResult(installed, "" if installed else "failed"))
+
+    assert v._settings.speech.backend == "espeak-ng"
+    assert v._backend_combo.get_selected() == 1
+
+
 def _children(widget):
     child = widget.get_first_child()
     while child is not None:

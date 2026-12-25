@@ -1609,29 +1609,24 @@ class MainView(Adw.NavigationPage):
         dialog.add_response("ok", _("OK"))
         dialog.present(self._root_window())
 
-    def _on_engine_installed(self, result, engine_name: str, backend_index: int) -> None:
+    def _on_engine_installed(self, result, engine_name: str, backend: str) -> None:
         if result.ok:
             self._on_toast(_("{engine} installed. Looking for voices…").format(engine=engine_name), 3)
-
-            run_in_thread(discover_voices, on_done=lambda catalog: self._use_engine(catalog, backend_index))
+            run_in_thread(discover_voices, on_done=self._on_voices_discovered)
             return
         self._show_install_failure(
             _("{engine} could not be installed").format(engine=engine_name), result
         )
-        self._revert_to_rhvoice()
-
-    def _use_engine(self, catalog: VoiceCatalog, backend_index: int) -> None:
-        self._on_voices_discovered(catalog)
-        with self._guard_ui():
-            self._backend_combo.set_selected(backend_index)
-            self._on_backend_selected(backend_index)
+        # Another engine may have been chosen while this one was installing.
+        if self._settings.speech.backend == backend:
+            self._revert_to_rhvoice()
 
     def _on_kokoro_installed(self, result) -> None:
-        self._on_engine_installed(result, "Kokoro", 3)
+        self._on_engine_installed(result, "Kokoro", TTSBackend.KOKORO.value)
 
     def _on_piper_installed(self, result) -> None:
         if not result.missing:
-            self._on_engine_installed(result, "Piper", 2)
+            self._on_engine_installed(result, "Piper", TTSBackend.PIPER.value)
             return
 
         def _on_done(catalog: VoiceCatalog) -> None:
@@ -1639,9 +1634,9 @@ class MainView(Adw.NavigationPage):
             # already told them which packages it left out.
             language = self._piper_voice_package().removeprefix("piper-voices-")
             if any(v.language == language for v in catalog.get_by_backend(TTSBackend.PIPER.value)):
-                self._use_engine(catalog, 2)
+                self._on_voices_discovered(catalog)
             else:
-                self._on_engine_installed(result, "Piper", 2)
+                self._on_engine_installed(result, "Piper", TTSBackend.PIPER.value)
 
         run_in_thread(discover_voices, on_done=_on_done)
 
