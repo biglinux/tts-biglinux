@@ -1429,6 +1429,10 @@ class MainView(Adw.NavigationPage):
             if self._catalog:
                 self._on_voices_discovered(self._catalog)
 
+    def _piper_voice_package(self) -> str:
+        """The Piper voices of the system's language, English where Piper has none."""
+        return self._PIPER_VOICE_PACKAGES.get(get_system_language(), "piper-voices-en-US")
+
     def _piper_package_plan(self) -> list:
         """Where each Piper package can come from (worker).
 
@@ -1437,8 +1441,7 @@ class MainView(Adw.NavigationPage):
         """
         from services import package_installer
 
-        lang = get_system_language()
-        wanted = ["piper-tts-bin", self._PIPER_VOICE_PACKAGES.get(lang, "piper-voices-en-US")]
+        wanted = ["piper-tts-bin", self._piper_voice_package()]
         if "piper-voices-pt-BR" not in wanted:
             wanted.append("piper-voices-pt-BR")  # BigLinux default language
         return package_installer.resolve(wanted)
@@ -1610,24 +1613,37 @@ class MainView(Adw.NavigationPage):
         if result.ok:
             self._on_toast(_("{engine} installed. Looking for voices…").format(engine=engine_name), 3)
 
-            def _on_done(catalog: VoiceCatalog) -> None:
-                self._on_voices_discovered(catalog)
-                with self._guard_ui():
-                    self._backend_combo.set_selected(backend_index)
-                    self._on_backend_selected(backend_index)
-
-            run_in_thread(discover_voices, on_done=_on_done)
+            run_in_thread(discover_voices, on_done=lambda catalog: self._use_engine(catalog, backend_index))
             return
         self._show_install_failure(
             _("{engine} could not be installed").format(engine=engine_name), result
         )
         self._revert_to_rhvoice()
 
+    def _use_engine(self, catalog: VoiceCatalog, backend_index: int) -> None:
+        self._on_voices_discovered(catalog)
+        with self._guard_ui():
+            self._backend_combo.set_selected(backend_index)
+            self._on_backend_selected(backend_index)
+
     def _on_kokoro_installed(self, result) -> None:
         self._on_engine_installed(result, "Kokoro", 3)
 
     def _on_piper_installed(self, result) -> None:
-        self._on_engine_installed(result, "Piper", 2)
+        if not result.missing:
+            self._on_engine_installed(result, "Piper", 2)
+            return
+
+        def _on_done(catalog: VoiceCatalog) -> None:
+            # Piper needs only the person's voices to speak, and Pamac's window
+            # already told them which packages it left out.
+            language = self._piper_voice_package().removeprefix("piper-voices-")
+            if any(v.language == language for v in catalog.get_by_backend(TTSBackend.PIPER.value)):
+                self._use_engine(catalog, 2)
+            else:
+                self._on_engine_installed(result, "Piper", 2)
+
+        run_in_thread(discover_voices, on_done=_on_done)
 
     def _on_piper_discovery_retry(self, catalog: VoiceCatalog) -> None:
         """Second attempt at discovery after switching to Piper."""

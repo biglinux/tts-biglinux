@@ -163,6 +163,39 @@ def test_install_hands_aur_packages_over(view, monkeypatch):
     assert isinstance(options["activation_token"], str)  # taken on the GTK thread, before the worker
 
 
+@pytest.mark.parametrize(
+    ("system", "installed", "missing", "engine"),
+    [
+        ("en_US.UTF-8", ["en-US"], ["piper-voices-pt-br"], "piper"),
+        ("nl_NL.UTF-8", ["en-US"], ["piper-tts-bin", "piper-voices-pt-br"], "piper"),
+        ("en_US.UTF-8", ["pt-BR"], ["piper-voices-en-us"], "rhvoice"),
+        ("en_US.UTF-8", [], ["piper-voices-en-us", "piper-voices-pt-br"], "rhvoice"),
+    ],
+)
+def test_piper_used_with_own_voice(view, monkeypatch, system, installed, missing, engine):
+    """The voices Pamac did install decide, not the packages it left out."""
+    v, _svc = view
+    pi = importlib.import_module("services.package_installer")
+    monkeypatch.setenv("LC_ALL", system)
+    catalog = vm.VoiceCatalog(
+        voices=[
+            vm.VoiceInfo(voice_id=f"piper:{language}", name=language, language=language, language_name=language, backend="piper")
+            for language in installed
+        ],
+        backends_available=["piper"] if installed else [],
+    )
+    monkeypatch.setattr(mv, "discover_voices", lambda: catalog)
+    monkeypatch.setattr(mv, "run_in_thread", lambda target, on_done: on_done(target()))
+    failures = []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, _parent: failures.append(dialog.get_body()))
+    v._settings.speech.backend = "piper"
+
+    v._on_piper_installed(pi.InstallResult(False, "left out", missing=missing))
+
+    assert v._settings.speech.backend == engine
+    assert failures == ([] if engine == "piper" else ["left out"])
+
+
 def _children(widget):
     child = widget.get_first_child()
     while child is not None:
