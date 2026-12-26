@@ -91,7 +91,7 @@ class MainView(Adw.NavigationPage):
         self._settings: AppSettings = settings_service.get()
         self._on_toast = on_toast
         self._catalog: VoiceCatalog | None = None
-        self._installing_backend = ""  # the engine a running install will give voices to
+        self._installing_backends: set[str] = set()  # engines a running install will give voices to
         self._voice_list: list[VoiceInfo] = []
         self._updating_ui = False  # Prevent feedback loops
         # Shortcut being registered: (new, previous) until the desktop answers.
@@ -1119,7 +1119,7 @@ class MainView(Adw.NavigationPage):
         filtered = catalog.get_by_backend(current_backend)
 
         # If selected backend has no voices, auto-switch to one that does
-        if not filtered and catalog.backends_available and current_backend != self._installing_backend:
+        if not filtered and catalog.backends_available and current_backend not in self._installing_backends:
             # Prefer backends in this order
             preferred = [
                 TTSBackend.RHVOICE.value,
@@ -1368,6 +1368,11 @@ class MainView(Adw.NavigationPage):
             )
             return
 
+        # Its voices are read when the running install ends
+        if self._catalog and backend in self._installing_backends:
+            self._on_voices_discovered(self._catalog)
+            return
+
         # Kokoro: check if engine is installed before anything else
         if backend == TTSBackend.KOKORO.value and not is_kokoro_installed():
             self._ask_install_kokoro()
@@ -1497,6 +1502,7 @@ class MainView(Adw.NavigationPage):
                 return
             token = self._pamac_activation_token() if aur else ""
             self._run_install_with_progress(
+                backend=TTSBackend.PIPER.value,
                 title=_("Installing Piper TTS"),
                 status_text=_("Downloading and installing packages…"),
                 worker=lambda: _install(token),
@@ -1507,7 +1513,8 @@ class MainView(Adw.NavigationPage):
         dialog.present(self._root_window())
 
     def _pamac_activation_token(self) -> str:
-        """The click's token, which lets Pamac's window open in front of this one."""
+        """The click's token, with which Wayland lets Pamac's window open in front
+        of this one; X11 gives none."""
         return self.get_display().get_app_launch_context().get_startup_notify_id(None, None) or ""
 
     def _ask_install_kokoro(self) -> None:
@@ -1552,6 +1559,7 @@ class MainView(Adw.NavigationPage):
             from services import package_installer
 
             self._run_install_with_progress(
+                backend=TTSBackend.KOKORO.value,
                 title=_("Installing Kokoro TTS"),
                 status_text=_("Downloading and installing packages…"),
                 worker=lambda: package_installer.install([self.KOKORO_PACKAGE]),
@@ -1563,14 +1571,18 @@ class MainView(Adw.NavigationPage):
 
     def _run_install_with_progress(
         self,
+        backend: str,
         title: str,
         status_text: str,
         worker: Callable[[], object],
         on_done: Callable[[object], None],
     ) -> None:
         """Run a package install in the background, showing only the thin OSD
-        progress bar at the top of the window (no modal, no text)."""
-        self._installing_backend = self._settings.speech.backend
+        progress bar at the top of the window (no modal, no text) until
+        ``_end_install``. ``backend`` is the engine it gives voices to."""
+        if backend in self._installing_backends:
+            return
+        self._installing_backends.add(backend)
         window = self._root_window()
         if window is not None and hasattr(window, "start_install_progress"):
             window.start_install_progress()
@@ -1584,16 +1596,15 @@ class MainView(Adw.NavigationPage):
                 logger.exception("Package installation crashed")
                 result = InstallResult(False, _("The installation failed."), str(e))
 
-            def _finish() -> bool:
-                self._installing_backend = ""
-                if window is not None and hasattr(window, "stop_install_progress"):
-                    window.stop_install_progress()
-                on_done(result)
-                return False
-
-            GLib.idle_add(_finish)
+            GLib.idle_add(on_done, result)
 
         threading.Thread(target=_threaded, daemon=True).start()
+
+    def _end_install(self, backend: str) -> None:
+        self._installing_backends.discard(backend)
+        window = self._root_window()
+        if not self._installing_backends and hasattr(window, "stop_install_progress"):
+            window.stop_install_progress()
 
     def _show_install_failure(self, heading: str, result) -> None:
         """Explain a failed install: what happened, what to do, pacman's words."""
@@ -1610,9 +1621,14 @@ class MainView(Adw.NavigationPage):
 
     def _on_engine_installed(self, result, engine_name: str, backend: str) -> None:
         if result.ok:
+            def _on_done(catalog: VoiceCatalog) -> None:
+                self._end_install(backend)
+                self._on_voices_discovered(catalog)
+
             self._on_toast(_("{engine} installed. Looking for voices…").format(engine=engine_name), 3)
-            run_in_thread(discover_voices, on_done=self._on_voices_discovered)
+            run_in_thread(discover_voices, on_done=_on_done)
             return
+        self._end_install(backend)
         self._show_install_failure(
             _("{engine} could not be installed").format(engine=engine_name), result
         )
@@ -1633,6 +1649,7 @@ class MainView(Adw.NavigationPage):
             # already told them which packages it left out.
             language = self._piper_voice_package().removeprefix("piper-voices-")
             if any(v.language == language for v in catalog.get_by_backend(TTSBackend.PIPER.value)):
+                self._end_install(TTSBackend.PIPER.value)
                 self._on_voices_discovered(catalog)
             else:
                 self._on_engine_installed(result, "Piper", TTSBackend.PIPER.value)

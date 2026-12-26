@@ -236,6 +236,13 @@ def test_pamac_window_belongs_to_the_person(monkeypatch):
     assert not started.keys() & {"timeout", "capture_output", "stdout", "stderr"}
 
 
+def test_unstarted_aur_build_names_nothing_missing(monkeypatch):
+    monkeypatch.setattr(pi, "aur_helper", lambda: None)
+    result = pi.install_aur(["piper-voices-pt-br"])
+    assert not result.ok and "piper-voices-pt-br" in result.message
+    assert not result.missing  # only Pamac's window leaves packages out
+
+
 def test_installed_packages_decide_pamac_result(monkeypatch):
     wanted = ["piper-tts-bin", "piper-voices-pt-br"]
     for returncode in (0, 1):

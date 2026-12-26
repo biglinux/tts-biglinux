@@ -247,7 +247,7 @@ def install_aur(packages: list[str], timeout: int = 3600, *, activation_token: s
     helper = aur_helper()
     if helper is None:
         return InstallResult(False, _("{packages} is not available in your repositories. Update the system (sudo pacman -Syu) and try again.").format(
-            packages=", ".join(packages)), missing=packages)
+            packages=", ".join(packages)))
     if PACMAN_LOCK.exists():
         return InstallResult(
             False,
