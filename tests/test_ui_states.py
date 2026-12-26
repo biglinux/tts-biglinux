@@ -3,6 +3,7 @@ widgets (GTK 4 / libadwaita). Skipped when no display is available — run
 under a headless backend, e.g. ``GDK_BACKEND=broadway`` with gtk4-broadwayd.
 """
 import importlib
+from types import SimpleNamespace
 
 import pytest
 
@@ -217,6 +218,19 @@ def test_engine_chosen_during_install_kept(view, monkeypatch, installed):
 
     assert v._settings.speech.backend == "espeak-ng"
     assert v._backend_combo.get_selected() == 1
+
+
+def test_refresh_during_install_keeps_engine(view, monkeypatch):
+    v, _svc = view
+    voice = vm.VoiceInfo(voice_id="rhvoice:x", name="x", language="pt-BR", language_name="Português", backend="rhvoice")
+    catalog = vm.VoiceCatalog(voices=[voice], backends_available=["rhvoice"])
+    monkeypatch.setattr(mv.threading, "Thread", lambda **_options: SimpleNamespace(start=lambda: None))
+    v._settings.speech.backend = "piper"
+    v._run_install_with_progress(title="", status_text="", worker=lambda: None, on_done=lambda _result: None)
+
+    v._on_voices_discovered(catalog)
+
+    assert v._settings.speech.backend == "piper"
 
 
 def _children(widget):

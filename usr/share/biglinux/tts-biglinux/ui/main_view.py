@@ -21,7 +21,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, GLib, Gtk
 
 from config import (
     PITCH_MAX,
@@ -91,6 +91,7 @@ class MainView(Adw.NavigationPage):
         self._settings: AppSettings = settings_service.get()
         self._on_toast = on_toast
         self._catalog: VoiceCatalog | None = None
+        self._installing_backend = ""  # the engine a running install will give voices to
         self._voice_list: list[VoiceInfo] = []
         self._updating_ui = False  # Prevent feedback loops
         # Shortcut being registered: (new, previous) until the desktop answers.
@@ -1118,7 +1119,7 @@ class MainView(Adw.NavigationPage):
         filtered = catalog.get_by_backend(current_backend)
 
         # If selected backend has no voices, auto-switch to one that does
-        if not filtered and catalog.backends_available:
+        if not filtered and catalog.backends_available and current_backend != self._installing_backend:
             # Prefer backends in this order
             preferred = [
                 TTSBackend.RHVOICE.value,
@@ -1507,11 +1508,7 @@ class MainView(Adw.NavigationPage):
 
     def _pamac_activation_token(self) -> str:
         """The click's token, which lets Pamac's window open in front of this one."""
-        app_info = Gio.AppInfo.create_from_commandline(
-            "pamac-installer", None, Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION
-        )
-        context = self.get_display().get_app_launch_context()
-        return context.get_startup_notify_id(app_info, []) or ""
+        return self.get_display().get_app_launch_context().get_startup_notify_id(None, None) or ""
 
     def _ask_install_kokoro(self) -> None:
         """Offer to install Kokoro if its package exists; say so if it does not."""
@@ -1573,6 +1570,7 @@ class MainView(Adw.NavigationPage):
     ) -> None:
         """Run a package install in the background, showing only the thin OSD
         progress bar at the top of the window (no modal, no text)."""
+        self._installing_backend = self._settings.speech.backend
         window = self._root_window()
         if window is not None and hasattr(window, "start_install_progress"):
             window.start_install_progress()
@@ -1587,6 +1585,7 @@ class MainView(Adw.NavigationPage):
                 result = InstallResult(False, _("The installation failed."), str(e))
 
             def _finish() -> bool:
+                self._installing_backend = ""
                 if window is not None and hasattr(window, "stop_install_progress"):
                     window.stop_install_progress()
                 on_done(result)
