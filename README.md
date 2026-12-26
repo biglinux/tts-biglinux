@@ -199,7 +199,7 @@ Removing the package leaves your personal data in your home folder: settings, hi
 
 ### Dependencies
 
-Every required package comes from the official Arch/Manjaro repositories. This list matches `pkgbuild/PKGBUILD` (`epoch=1`, `pkgver=4.2.0`, `pkgrel=1`).
+Every required package comes from the official Arch/Manjaro repositories. This list matches `pkgbuild/PKGBUILD` (`epoch=1`, `pkgver=4.2.0`, `pkgrel=2`).
 
 <details open>
 <summary><b>Required (<code>depends</code>)</b></summary>
@@ -899,7 +899,7 @@ cd pkgbuild && makepkg -si
 ```text
 epoch=1          # releases before 4.1.0 used date versions (26.10.08-1606 > 4.1.0 for vercmp)
 pkgver=4.2.0     # = APP_VERSION in config.py = version in tts-engine/Cargo.toml
-pkgrel=1
+pkgrel=2
 ```
 
 The epoch is permanent and must never be removed. `tests/test_release.py` checks the epoch and the shared version in CI.
