@@ -1015,6 +1015,10 @@ msgstr "Instalace trvala příliš dlouho a byla zastavena."
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "{packages} se nepodařilo sestavit z AUR. Podívejte se na podrobnosti."
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac nedokončil instalaci {packages}. Můžete to zkusit znovu."
+
 msgid "This key combination is not valid."
 msgstr "Tato kombinace kláves není platná."
 

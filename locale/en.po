@@ -1782,6 +1782,12 @@ msgid "{packages} could not be built from the AUR. See the details."
 msgstr "{packages} could not be built from the AUR. See the details."
 
 #
+# File: tts-biglinux/usr/share/biglinux/tts-biglinux/services/package_installer.py, line: 300
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac did not finish installing {packages}. You can try again."
+
+#
 # File: tts-biglinux/usr/share/biglinux/tts-biglinux/services/shortcut_service.py, line: 118
 msgid "This key combination is not valid."
 msgstr "This key combination is not valid."

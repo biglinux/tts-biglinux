@@ -1023,6 +1023,10 @@ msgstr "L'installation a pris trop de temps et a été interrompue."
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "{packages} n'a pas pu être compilé depuis l'AUR. Consultez les détails."
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac n'a pas terminé l'installation de {packages}. Vous pouvez réessayer."
+
 msgid "This key combination is not valid."
 msgstr "Cette combinaison de touches n'est pas valide."
 

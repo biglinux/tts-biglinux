@@ -160,7 +160,7 @@ You can also install voices from the **Voice Manager** in the app: RHVoice, Pipe
 
 BigLinux stable spells the Piper voice package `piper-voices-pt-br` and testing spells it `piper-voices-pt-BR`. Both ship the same files, so you can install only one. When Piper is selected, the app looks for both spellings: first an installed one, then one in your repositories. It never offers the second spelling when one is already installed.
 
-If neither spelling is in your repositories, the app falls back to the AUR and says so before installing. It builds the AUR package as you, never as root, using `pamac build` when pamac's AUR support is on, or else `paru` or `yay`. These helpers are optional dependencies.
+If neither spelling is in your repositories, the app falls back to the AUR and says so before installing. It builds the AUR package as you, never as root. When Pamac's AUR support is on, `pamac-installer` does it in a window of its own, where you review the recipe and type the password; otherwise `paru` or `yay` does. These helpers are optional dependencies.
 
 </details>
 
@@ -199,7 +199,7 @@ Removing the package leaves your personal data in your home folder: settings, hi
 
 ### Dependencies
 
-Every required package comes from the official Arch/Manjaro repositories. This list matches `pkgbuild/PKGBUILD` (`epoch=1`, `pkgver=4.2.0`, `pkgrel=1`).
+Every required package comes from the official Arch/Manjaro repositories. This list matches `pkgbuild/PKGBUILD` (`epoch=1`, `pkgver=4.2.0`, `pkgrel=2`).
 
 <details open>
 <summary><b>Required (<code>depends</code>)</b></summary>
@@ -247,7 +247,7 @@ Every required package comes from the official Arch/Manjaro repositories. This l
 | `piper-voices-pt-br` | BigLinux | Brazilian Portuguese Piper voices, preinstalled (`piper-voices-pt-BR` in testing) |
 | `piper-tts-bin` | BigLinux | Piper command-line fallback (the native engine needs only the voices) |
 | `rhvoice-brazilian-portuguese-complementary-dict-biglinux` | BigLinux | Extra pronunciation dictionary for RHVoice |
-| `paru` (or `yay`, or `pamac` with AUR enabled) | AUR / BigLinux | Build Piper packages from the AUR when your repositories do not have them |
+| `paru` (or `yay`, or `pamac-gtk` with AUR enabled) | AUR / BigLinux | Build Piper packages from the AUR when your repositories do not have them |
 
 </details>
 
@@ -899,7 +899,7 @@ cd pkgbuild && makepkg -si
 ```text
 epoch=1          # releases before 4.1.0 used date versions (26.10.08-1606 > 4.1.0 for vercmp)
 pkgver=4.2.0     # = APP_VERSION in config.py = version in tts-engine/Cargo.toml
-pkgrel=1
+pkgrel=2
 ```
 
 The epoch is permanent and must never be removed. `tests/test_release.py` checks the epoch and the shared version in CI.

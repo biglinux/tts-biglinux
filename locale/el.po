@@ -1017,6 +1017,10 @@ msgstr "Η εγκατάσταση διήρκεσε πολύ και διακόπ�
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "Δεν ήταν δυνατή η μεταγλώττιση του {packages} από το AUR. Δείτε τις λεπτομέρειες."
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Το Pamac δεν ολοκλήρωσε την εγκατάσταση του {packages}. Μπορείτε να δοκιμάσετε ξανά."
+
 msgid "This key combination is not valid."
 msgstr "Αυτός ο συνδυασμός πλήκτρων δεν είναι έγκυρος."
 

@@ -1015,6 +1015,10 @@ msgstr "Встановлення тривало надто довго і бул�
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "Не вдалося зібрати {packages} з AUR. Перегляньте подробиці."
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac не завершив встановлення {packages}. Можна спробувати ще раз."
+
 msgid "This key combination is not valid."
 msgstr "Ця комбінація клавіш недійсна."
 

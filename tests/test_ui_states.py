@@ -3,6 +3,7 @@ widgets (GTK 4 / libadwaita). Skipped when no display is available — run
 under a headless backend, e.g. ``GDK_BACKEND=broadway`` with gtk4-broadwayd.
 """
 import importlib
+from types import SimpleNamespace
 
 import pytest
 
@@ -147,6 +148,137 @@ def test_saved_voice_in_first_position_is_kept(view):
     v._settings.speech.voice_id = "kokoro:af_heart"  # sorts first
     v._on_voices_discovered(cat)
     assert v._settings.speech.voice_id == "kokoro:af_heart"
+
+
+def test_install_hands_aur_packages_over(view, monkeypatch):
+    v, _svc = view
+    pi = importlib.import_module("services.package_installer")
+    dialogs, handed_over = [], []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, _parent: dialogs.append(dialog))
+    monkeypatch.setattr(v, "_run_install_with_progress", lambda worker, **_texts: worker())
+    monkeypatch.setattr(pi, "install_aur", lambda packages, **options: handed_over.append((packages, options)))
+    v._show_piper_install_dialog([pi.Resolution("piper-voices-pt-BR", "piper-voices-pt-br", "aur")])
+    dialogs[0].emit("response", "install")
+    [(packages, options)] = handed_over
+    assert packages == ["piper-voices-pt-br"]
+    assert isinstance(options["activation_token"], str)  # taken on the GTK thread, before the worker
+
+
+@pytest.mark.parametrize(
+    ("system", "installed", "missing", "engine"),
+    [
+        ("en_US.UTF-8", ["en-US"], ["piper-voices-pt-br"], "piper"),
+        ("nl_NL.UTF-8", ["en-US"], ["piper-tts-bin", "piper-voices-pt-br"], "piper"),
+        ("en_US.UTF-8", ["pt-BR"], ["piper-voices-en-us"], "rhvoice"),
+        ("en_US.UTF-8", [], ["piper-voices-en-us", "piper-voices-pt-br"], "rhvoice"),
+    ],
+)
+def test_piper_used_with_own_voice(view, monkeypatch, system, installed, missing, engine):
+    """The voices Pamac did install decide, not the packages it left out."""
+    v, _svc = view
+    pi = importlib.import_module("services.package_installer")
+    monkeypatch.setenv("LC_ALL", system)
+    catalog = vm.VoiceCatalog(
+        voices=[
+            vm.VoiceInfo(voice_id=f"piper:{language}", name=language, language=language, language_name=language, backend="piper")
+            for language in installed
+        ],
+        backends_available=["piper"] if installed else [],
+    )
+    monkeypatch.setattr(mv, "discover_voices", lambda: catalog)
+    monkeypatch.setattr(mv, "run_in_thread", lambda target, on_done: on_done(target()))
+    failures = []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, _parent: failures.append(dialog.get_body()))
+    v._settings.speech.backend = "piper"
+
+    v._on_piper_installed(pi.InstallResult(False, "left out", missing=missing))
+
+    assert v._settings.speech.backend == engine
+    assert failures == ([] if engine == "piper" else ["left out"])
+
+
+@pytest.mark.parametrize("installed", [True, False])
+def test_engine_chosen_during_install_kept(view, monkeypatch, installed):
+    v, _svc = view
+    pi = importlib.import_module("services.package_installer")
+    catalog = vm.VoiceCatalog(
+        voices=[
+            vm.VoiceInfo(voice_id=f"{backend}:pt-BR", name=backend, language="pt-BR", language_name="Português", backend=backend)
+            for backend in ("espeak-ng", "piper")
+        ],
+        backends_available=["espeak-ng", "piper"],
+    )
+    monkeypatch.setattr(mv, "discover_voices", lambda: catalog)
+    monkeypatch.setattr(mv, "run_in_thread", lambda target, on_done: on_done(target()))
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda _dialog, _parent: None)
+    v._on_voices_discovered(catalog)
+    v._backend_combo.set_selected(1)
+
+    v._on_piper_installed(pi.InstallResult(installed, "" if installed else "failed"))
+
+    assert v._settings.speech.backend == "espeak-ng"
+    assert v._backend_combo.get_selected() == 1
+
+
+@pytest.fixture
+def installs(view, monkeypatch):
+    """The view with rhvoice as the only engine that has voices; the threads it
+    starts and the callbacks of the main loop wait in ``started``."""
+    v, _svc = view
+    started, progress = [], []
+    voice = vm.VoiceInfo(voice_id="rhvoice:x", name="x", language="pt-BR", language_name="Português", backend="rhvoice")
+    v._catalog = vm.VoiceCatalog(voices=[voice], backends_available=["rhvoice"])
+    window = SimpleNamespace(
+        start_install_progress=lambda: progress.append("shown"),
+        stop_install_progress=lambda: progress.append("hidden"),
+    )
+    monkeypatch.setattr(v, "_root_window", lambda: window)
+    monkeypatch.setattr(mv, "discover_voices", lambda: v._catalog)
+    monkeypatch.setattr(mv, "run_in_thread", lambda target, on_done: started.append(lambda: on_done(target())))
+    monkeypatch.setattr(mv.threading, "Thread", lambda target, **_options: SimpleNamespace(start=lambda: started.append(target)))
+    monkeypatch.setattr(mv.GLib, "idle_add", lambda callback, *args: callback(*args))
+    return v, started, progress
+
+
+def _install(v, backend, result, on_done):
+    v._settings.speech.backend = backend
+    v._run_install_with_progress(backend=backend, title="", status_text="", worker=lambda: result, on_done=on_done)
+
+
+def test_refresh_during_install_keeps_engine(installs, monkeypatch):
+    v, started, progress = installs
+    pi = importlib.import_module("services.package_installer")
+    monkeypatch.setattr(v, "_show_install_failure", lambda *_args: None)
+    _install(v, "piper", pi.InstallResult(True), v._on_piper_installed)
+    _install(v, "kokoro", pi.InstallResult(False, "failed"), v._on_kokoro_installed)
+    v._settings.speech.backend = "piper"
+
+    end_piper, end_kokoro = started
+    end_kokoro()
+    v._on_voices_discovered(v._catalog)
+    assert v._settings.speech.backend == "piper" and progress[-1] == "shown"
+
+    end_piper()  # its voices are not read yet
+    v._on_voices_discovered(v._catalog)
+    assert v._settings.speech.backend == "piper" and progress[-1] == "shown"
+
+    started[-1]()
+    assert progress[-1] == "hidden"
+
+
+def test_installing_engine_not_offered_again(installs, monkeypatch):
+    v, started, _progress = installs
+    asked = []
+    monkeypatch.setattr(v, "_ask_install_kokoro", lambda: asked.append("kokoro"))
+    monkeypatch.setattr(mv, "is_kokoro_installed", lambda: False)
+    for backend, index in (("piper", 2), ("kokoro", 3)):
+        _install(v, backend, None, lambda _result: None)
+        running = len(started)
+        v._backend_combo.set_selected(0)
+        v._backend_combo.set_selected(index)
+        _install(v, backend, None, lambda _result: None)
+        assert v._settings.speech.backend == backend
+        assert len(started) == running and not asked
 
 
 def _children(widget):

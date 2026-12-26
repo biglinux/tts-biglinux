@@ -1015,6 +1015,10 @@ msgstr "Instalarea a durat prea mult și a fost oprită."
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "{packages} nu a putut fi compilat din AUR. Vezi detaliile."
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac nu a finalizat instalarea {packages}. Puteți încerca din nou."
+
 msgid "This key combination is not valid."
 msgstr "Această combinație de taste nu este validă."
 

@@ -1017,6 +1017,10 @@ msgstr "Instalacija je trajala predugo i zaustavljena je."
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "{packages} nije moguće izgraditi iz AUR-a. Pogledajte pojedinosti."
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac nije dovršio instalaciju paketa {packages}. Možete pokušati ponovno."
+
 msgid "This key combination is not valid."
 msgstr "Ova kombinacija tipki nije valjana."
 

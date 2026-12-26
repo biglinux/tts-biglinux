@@ -15,7 +15,8 @@ Used by the "install Piper / Kokoro" prompts. Rules:
 - A package may be spelled two ways: BigLinux stable has
   ``piper-voices-pt-br``, testing ``piper-voices-pt-BR``. resolve() tries both
   (an installed spelling first: both ship the same files), and the AUR only
-  as a last resort, through pamac (or paru/yay) as the person, never root.
+  as a last resort, in Pamac's own window (or through paru/yay) as the
+  person, never root.
 """
 
 from __future__ import annotations
@@ -102,11 +103,12 @@ def name_variants(name: str) -> list[str]:
 def aur_helper() -> list[str] | None:
     """argv prefix that builds and installs AUR packages, or None.
 
-    pamac (BigLinux's own) when its AUR support is on; otherwise paru or
-    yay, which ask for the password through pkexec (no terminal here).
+    Pamac's window (BigLinux's own), where the person reviews the recipe,
+    when its AUR support is on; otherwise paru or yay, which ask for the
+    password through pkexec (no terminal here).
     """
-    if shutil.which("pamac") and _pamac_aur_enabled():
-        return ["pamac", "build", "--no-confirm"]
+    if shutil.which("pamac-installer") and _pamac_aur_enabled():
+        return ["pamac-installer", "--build"]
     if shutil.which("paru"):
         return ["paru", "-S", "--aur", "--needed", "--noconfirm", "--skipreview", "--sudo", "pkexec"]
     if shutil.which("yay"):
@@ -116,11 +118,17 @@ def aur_helper() -> list[str] | None:
 
 
 def _pamac_aur_enabled() -> bool:
+    """pamac.conf(5): a key without a value is on, and the last line decides."""
     try:
         lines = PAMAC_CONF.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return False
-    return any(line.split("#", 1)[0].strip() == "EnableAUR" for line in lines)
+    enabled = False
+    for line in lines:
+        key, _sep, value = line.partition("#")[0].partition("=")
+        if key.strip() == "EnableAUR":
+            enabled = value.strip() != "false"
+    return enabled
 
 
 def aur_names(names: list[str], timeout: float = 10.0) -> dict[str, str]:
@@ -224,11 +232,13 @@ def install(packages: list[str], timeout: int = 1800) -> InstallResult:
     return result
 
 
-def install_aur(packages: list[str], timeout: int = 3600) -> InstallResult:
+def install_aur(packages: list[str], timeout: int = 3600, *, activation_token: str = "") -> InstallResult:
     """Build and install AUR packages as the person (blocking: worker thread).
 
     Never as root: AUR helpers refuse it, and a PKGBUILD must not run as
     root. The helper asks for the password itself (polkit) to install.
+    ``timeout`` ends paru or yay; ``activation_token`` lets Pamac's window
+    open in front.
     """
     # No "--" (pamac does not take it): a name can never start with "-".
     packages = [p for p in packages if _SAFE_PKG.match(p) and not p.startswith("-")]
@@ -237,12 +247,14 @@ def install_aur(packages: list[str], timeout: int = 3600) -> InstallResult:
     helper = aur_helper()
     if helper is None:
         return InstallResult(False, _("{packages} is not available in your repositories. Update the system (sudo pacman -Syu) and try again.").format(
-            packages=", ".join(packages)), missing=packages)
+            packages=", ".join(packages)))
     if PACMAN_LOCK.exists():
         return InstallResult(
             False,
             _("Another program is installing or updating packages. Wait for it to finish and try again."),
         )
+    if helper[0] == "pamac-installer":
+        return _install_in_pamac(helper, packages, activation_token)
     try:
         proc = subprocess.run(
             [*helper, *packages],
@@ -265,6 +277,27 @@ def install_aur(packages: list[str], timeout: int = 3600) -> InstallResult:
         message = _("{packages} could not be built from the AUR. See the details.").format(packages=", ".join(packages))
     logger.warning("AUR install failed (%d): %s", proc.returncode, detail)
     return InstallResult(False, message, detail)
+
+
+def _install_in_pamac(helper: list[str], packages: list[str], activation_token: str) -> InstallResult:
+    """Wait for Pamac's window, which takes as long as the person and the
+    build need and explains its own errors. What is installed decides, not its
+    exit status: 0 can follow a failed build, and 1 a partial installation."""
+    # In a scope of its own, the build goes on when this app is closed.
+    command = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--", *helper, *packages]
+    env = dict(os.environ)
+    if activation_token:
+        env["XDG_ACTIVATION_TOKEN"] = env["DESKTOP_STARTUP_ID"] = activation_token
+    proc = subprocess.run(command, stdin=subprocess.DEVNULL, env=env, check=False)
+    missing = [p for p in packages if not is_installed(p)]
+    if not missing:
+        return InstallResult(True)
+    names = ", ".join(missing)
+    logger.warning("Pamac ended (%d) without installing %s", proc.returncode, names)
+    return InstallResult(
+        False, _("Pamac did not finish installing {packages}. You can try again.").format(packages=names),
+        missing=missing,
+    )
 
 
 __all__ = [

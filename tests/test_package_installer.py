@@ -85,7 +85,7 @@ def _world(monkeypatch, repo=(), installed=(), aur=(), helper=True):
         return {n.lower(): known[n.lower()] for n in names if n.lower() in known}
 
     monkeypatch.setattr(pi, "aur_names", fake_aur)
-    monkeypatch.setattr(pi, "aur_helper", lambda: ["pamac", "build", "--no-confirm"] if helper else None)
+    monkeypatch.setattr(pi, "aur_helper", lambda: ["paru", "-S"] if helper else None)
     return asked_aur
 
 
@@ -166,36 +166,90 @@ def test_aur_helper_choice(monkeypatch, tmp_path):
     tools = set()
     monkeypatch.setattr(pi.shutil, "which", lambda t: f"/usr/bin/{t}" if t in tools else None)
     assert pi.aur_helper() is None
-    tools.update({"pamac", "yay"})
-    conf.write_text("#EnableAUR\n")
-    assert pi.aur_helper()[0] == "yay"  # pamac without its AUR support
-    conf.write_text("EnableAUR\n")
-    assert pi.aur_helper()[:2] == ["pamac", "build"]
-    tools.discard("pamac")
+    tools.update({"pamac", "pamac-installer", "yay"})
+    assert pi.aur_helper()[0] == "yay"  # no pamac.conf: its AUR support is off
+    # The forms pamac.conf(5) gives a true or false key.
+    for text, helper in (
+        ("CheckAURUpdates\n", "yay"),
+        ("#EnableAUR\n", "yay"),
+        ("EnableAUR\n", "pamac-installer"),
+        ("EnableAUR = true\n", "pamac-installer"),
+        ("EnableAUR = false\n", "yay"),
+        ("EnableAUR = false # EnableAUR = true\n", "yay"),
+        ("EnableAUR\nEnableAUR = false\n", "yay"),
+    ):
+        conf.write_text(text)
+        assert pi.aur_helper()[0] == helper, text
+    conf.write_text("EnableAUR = true\n")
+    assert pi.aur_helper() == ["pamac-installer", "--build"]
+    tools.discard("pamac-installer")
     tools.add("paru")
     helper = pi.aur_helper()
     assert helper[0] == "paru" and helper[-2:] == ["--sudo", "pkexec"]  # no terminal for sudo
 
 
-def test_install_aur_runs_as_the_person(monkeypatch):
-    seen = {}
+def _install_aur(monkeypatch, helper, packages, *, returncode=0, output="", installed=(), **options):
+    """install_aur() through a ``helper`` that leaves ``installed`` on the system,
+    and how that helper was started."""
+    started = {}
 
     def fake_run(cmd, **kw):
-        seen["cmd"] = cmd
-        return subprocess.CompletedProcess(cmd, 0, "", "")
+        started.update(kw, cmd=cmd)
+        return subprocess.CompletedProcess(cmd, returncode, output, "")
 
     monkeypatch.setattr(pi.subprocess, "run", fake_run)
     monkeypatch.setattr(pi, "PACMAN_LOCK", pi.Path("/nonexistent/db.lck"))
-    monkeypatch.setattr(pi, "aur_helper", lambda: ["pamac", "build", "--no-confirm"])
-    assert pi.install_aur(["piper-voices-pt-br", "-rf"]).ok
-    assert seen["cmd"] == ["pamac", "build", "--no-confirm", "piper-voices-pt-br"]  # not pkexec, no option-like name
+    monkeypatch.setattr(pi, "aur_helper", lambda: helper)
+    monkeypatch.setattr(pi, "is_installed", lambda name: name in installed)
+    return pi.install_aur(packages, **options), started
+
+
+PAMAC = ["pamac-installer", "--build"]
+
+
+def test_install_aur_runs_as_the_person(monkeypatch):
+    result, started = _install_aur(monkeypatch, ["paru", "-S"], ["piper-voices-pt-br", "-rf"])
+    assert result.ok
+    assert started["cmd"] == ["paru", "-S", "piper-voices-pt-br"]  # not pkexec, no option-like name
 
 
 def test_install_aur_failure_is_explained(monkeypatch):
     out = "==> ERROR: Failure while downloading https://huggingface.co/x.onnx\n    Aborting...\n"
-    monkeypatch.setattr(pi.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 1, out, ""))
-    monkeypatch.setattr(pi, "PACMAN_LOCK", pi.Path("/nonexistent/db.lck"))
-    monkeypatch.setattr(pi, "aur_helper", lambda: ["pamac", "build", "--no-confirm"])
-    r = pi.install_aur(["piper-voices-pt-br"])
+    r, _started = _install_aur(monkeypatch, ["paru", "-S"], ["piper-voices-pt-br"], returncode=1, output=out)
     assert not r.ok and "piper-voices-pt-br" in r.message
     assert "Failure while downloading" in r.detail
+
+
+def test_pamac_window_belongs_to_the_person(monkeypatch):
+    """Its language is theirs, and neither a time limit nor closing this app ends a build."""
+    monkeypatch.setenv("LANG", "pt_BR.UTF-8")
+    monkeypatch.delenv("LC_ALL", raising=False)
+    result, started = _install_aur(
+        monkeypatch, PAMAC, ["piper-voices-pt-br", "-rf"],
+        installed={"piper-voices-pt-br"}, activation_token="token-1",
+    )
+    assert result.ok
+    assert started["cmd"][:3] == ["systemd-run", "--user", "--scope"]
+    assert started["cmd"][-3:] == [*PAMAC, "piper-voices-pt-br"]
+    assert started["env"]["LANG"] == "pt_BR.UTF-8" and "LC_ALL" not in started["env"]
+    assert started["env"]["XDG_ACTIVATION_TOKEN"] == "token-1"
+    assert not started.keys() & {"timeout", "capture_output", "stdout", "stderr"}
+
+
+def test_unstarted_aur_build_names_nothing_missing(monkeypatch):
+    monkeypatch.setattr(pi, "aur_helper", lambda: None)
+    result = pi.install_aur(["piper-voices-pt-br"])
+    assert not result.ok and "piper-voices-pt-br" in result.message
+    assert not result.missing  # only Pamac's window leaves packages out
+
+
+def test_installed_packages_decide_pamac_result(monkeypatch):
+    wanted = ["piper-tts-bin", "piper-voices-pt-br"]
+    for returncode in (0, 1):
+        result, started = _install_aur(
+            monkeypatch, PAMAC, wanted, returncode=returncode, installed={"piper-tts-bin"})
+        assert started["cmd"][-4:] == [*PAMAC, *wanted]
+        assert not result.ok and result.missing == ["piper-voices-pt-br"]
+        assert "piper-voices-pt-br" in result.message and "piper-tts-bin" not in result.message
+        assert not result.detail  # Pamac's window already said why
+        assert _install_aur(monkeypatch, PAMAC, wanted, returncode=returncode, installed=wanted)[0].ok

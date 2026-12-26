@@ -1679,6 +1679,11 @@ msgstr "Os pacotes marcados com AUR não estão nos seus repositórios: vêm do 
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "Não foi possível compilar {packages} a partir do AUR. Veja os detalhes."
 
+#: usr/share/biglinux/tts-biglinux/services/package_installer.py:300
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "O Pamac não concluiu a instalação de {packages}. Você pode tentar de novo."
+
 #: usr/share/biglinux/tts-biglinux/ui/audio_player.py:134
 msgid "Playback position"
 msgstr "Posição da reprodução"

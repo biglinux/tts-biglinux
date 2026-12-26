@@ -1015,6 +1015,10 @@ msgstr "Paigaldamine võttis liiga kaua aega ja peatati."
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "Paketti {packages} ei õnnestunud AUR-ist ehitada. Vaadake üksikasju."
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac ei viinud paketi {packages} paigaldamist lõpule. Saad uuesti proovida."
+
 msgid "This key combination is not valid."
 msgstr "See klahvikombinatsioon pole sobiv."
 

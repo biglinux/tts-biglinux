@@ -1015,6 +1015,10 @@ msgstr "インストールに時間がかかりすぎたため、中止されま
 msgid "{packages} could not be built from the AUR. See the details."
 msgstr "{packages} を AUR からビルドできませんでした。詳細を確認してください。"
 
+#, python-brace-format
+msgid "Pamac did not finish installing {packages}. You can try again."
+msgstr "Pamac は {packages} のインストールを完了しませんでした。もう一度試すことができます。"
+
 msgid "This key combination is not valid."
 msgstr "このキーの組み合わせは無効です。"
 
