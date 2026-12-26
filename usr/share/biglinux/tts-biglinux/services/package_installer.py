@@ -283,10 +283,8 @@ def _install_in_pamac(helper: list[str], packages: list[str], activation_token: 
     """Wait for Pamac's window, which takes as long as the person and the
     build need and explains its own errors. What is installed decides, not its
     exit status: 0 can follow a failed build, and 1 a partial installation."""
-    command = [*helper, *packages]
-    if shutil.which("systemd-run"):
-        # In a scope of its own, the build goes on when this app is closed.
-        command = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--", *command]
+    # In a scope of its own, the build goes on when this app is closed.
+    command = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--", *helper, *packages]
     env = dict(os.environ)
     if activation_token:
         env["XDG_ACTIVATION_TOKEN"] = env["DESKTOP_STARTUP_ID"] = activation_token

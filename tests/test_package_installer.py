@@ -224,7 +224,6 @@ def test_pamac_window_belongs_to_the_person(monkeypatch):
     """Its language is theirs, and neither a time limit nor closing this app ends a build."""
     monkeypatch.setenv("LANG", "pt_BR.UTF-8")
     monkeypatch.delenv("LC_ALL", raising=False)
-    monkeypatch.setattr(pi.shutil, "which", lambda tool: f"/usr/bin/{tool}")
     result, started = _install_aur(
         monkeypatch, PAMAC, ["piper-voices-pt-br", "-rf"],
         installed={"piper-voices-pt-br"}, activation_token="token-1",
@@ -238,12 +237,11 @@ def test_pamac_window_belongs_to_the_person(monkeypatch):
 
 
 def test_installed_packages_decide_pamac_result(monkeypatch):
-    monkeypatch.setattr(pi.shutil, "which", lambda tool: None)
     wanted = ["piper-tts-bin", "piper-voices-pt-br"]
     for returncode in (0, 1):
         result, started = _install_aur(
             monkeypatch, PAMAC, wanted, returncode=returncode, installed={"piper-tts-bin"})
-        assert started["cmd"] == [*PAMAC, *wanted]
+        assert started["cmd"][-4:] == [*PAMAC, *wanted]
         assert not result.ok and result.missing == ["piper-voices-pt-br"]
         assert "piper-voices-pt-br" in result.message and "piper-tts-bin" not in result.message
         assert not result.detail  # Pamac's window already said why
